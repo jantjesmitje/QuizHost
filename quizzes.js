@@ -22,7 +22,7 @@ const QUIZZES = [
     title: 'Top 2000 Quiz',
     subtitle: '10 rounds. Pick a round to begin.',
     rounds: [
-      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
+      ['https://rumble.com/v7k4nhq-quiz-round-1.html', 'https://rumble.com/v7k4ndg-quiz-round-1-answers.html'],
       ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
       ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
       ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
