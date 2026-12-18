@@ -26,7 +26,7 @@ const QUIZZES = [
     subtitle: '10 rounds. Pick a round to begin.',
     rounds: [
       ['https://rumble.com/v7k4nhq-quiz-round-1.html', 'https://rumble.com/v7k4ndg-quiz-round-1-answers.html'],
-      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
+      ['https://vimeo.com/manage/videos/1256484433/4272e5bffb', 'https://vimeo.com/manage/videos/1256484433/4272e5bffb'],
       ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
       ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
       ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],

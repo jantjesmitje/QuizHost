@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0d1020">
+<link rel="manifest" href="/quiz.webmanifest">
+<link rel="icon" href="/quiz-icon-192.png">
+<link rel="apple-touch-icon" href="/quiz-icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ted &amp; Jan">
+<title>Quiz</title>
+<style>
+:root{--bg:#0d1020;--ink:#eef0fa;--mute:#9aa3c0;--line:#2a3050;--accent:#7c8cff;--accent2:#35d0b5}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;
+  background:radial-gradient(1100px 700px at 12% -8%,rgba(92,104,230,.32),transparent 60%),radial-gradient(900px 650px at 105% 112%,rgba(32,170,150,.26),transparent 60%),var(--bg)}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;overflow:auto}
+.screen.on{display:flex}
+button{font:inherit;cursor:pointer;color:var(--ink)}
+button:focus-visible{outline:3px solid var(--accent2);outline-offset:3px}
+.cta{border:0;border-radius:999px;padding:14px 30px;font-weight:700;font-size:1.05rem;color:#0b1020;background:linear-gradient(135deg,var(--accent),var(--accent2));transition:transform .15s,box-shadow .15s}
+.cta:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(110,130,255,.35)}
+.ghost{background:rgba(255,255,255,.04);border:1.5px solid var(--line);border-radius:999px;padding:11px 20px}
+.ghost:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.35;cursor:default}
+.pulse{animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(124,140,255,.65)}70%{box-shadow:0 0 0 22px rgba(124,140,255,0)}100%{box-shadow:0 0 0 0 rgba(124,140,255,0)}}
+
+#intro{align-items:center;justify-content:center;text-align:center;padding:24px}
+.eyebrow{letter-spacing:.28em;text-transform:uppercase;color:var(--accent2);font-weight:600;font-size:.85rem;margin:0 0 12px}
+.brandwrap{--s:1;display:flex;flex-direction:column;align-items:center;gap:calc(.35rem*var(--s))}
+.brandwrap.sm{--s:.5;align-items:flex-start}
+.brand{display:flex;align-items:center;gap:.3em;font-size:calc(clamp(2.4rem,7vw,5rem)*var(--s));line-height:1.1;font-family:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;font-weight:900}
+.nm{display:inline-block;transform-origin:50% 85%}
+.ted{color:#ff8fa3;text-shadow:0 .06em 0 #7a2c43;transform:rotate(-7deg);animation:wobT 3.2s ease-in-out infinite}
+.jan{color:#ffd166;text-shadow:0 .06em 0 #7a5a12;transform:rotate(5deg);animation:wobJ 3.2s ease-in-out -1.6s infinite}
+.amp{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:400;color:var(--accent2);font-size:1.15em}
+@keyframes wobT{0%,100%{transform:rotate(-7deg) translateY(0)}50%{transform:rotate(-3deg) translateY(-.06em)}}
+@keyframes wobJ{0%,100%{transform:rotate(5deg) translateY(0)}50%{transform:rotate(1deg) translateY(-.06em)}}
+.big{font-size:calc(clamp(2.6rem,9vw,7.5rem)*var(--s));font-weight:900;letter-spacing:-.02em;line-height:1.02;background:linear-gradient(120deg,#fff,#aab4ff 55%,#7fe9d4);-webkit-background-clip:text;background-clip:text;color:transparent}
+#intro p.sub{color:var(--mute);font-size:clamp(1rem,2vw,1.35rem);margin:0 0 34px}
+#intro .hint{color:var(--mute);font-size:.85rem;margin:18px 0 0}
+
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px clamp(16px,3vw,40px)}
+.bar h2{margin:0;font-size:clamp(1.3rem,2.4vw,1.9rem)}
+.bar .meta{color:var(--mute)}
+.bar .right{display:flex;gap:10px;align-items:center}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,104px));gap:12px;justify-content:center;padding:4px clamp(16px,3vw,40px) 24px}
+.tile{position:relative;aspect-ratio:1;border-radius:16px;border:1.5px solid hsl(var(--h) 70% 62% / .45);background:linear-gradient(150deg,hsl(var(--h) 50% 26%),hsl(var(--h) 55% 14%));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .18s,box-shadow .18s,opacity .18s}
+.tile:hover{transform:translateY(-3px) scale(1.04);box-shadow:0 10px 24px hsl(var(--h) 80% 50% / .28)}
+.tile .n{font-size:2rem;font-weight:800;line-height:1}
+.tile .l{font-size:.7rem;color:hsl(var(--h) 40% 82%);padding:0 6px;text-align:center;line-height:1.15}
+.tile.done{opacity:.6}
+.tile .chk{position:absolute;top:6px;right:7px;width:20px;height:20px;border-radius:50%;background:var(--accent2);color:#06201b;display:grid;place-items:center;font-weight:800;font-size:.75rem}
+.extra{flex:1;padding:0 clamp(16px,3vw,40px) 32px}
+
+#round .bar .title{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+#rNum{font-size:clamp(1.3rem,2.4vw,1.9rem);font-weight:800;color:hsl(var(--h,230) 80% 75%)}
+#rName{color:var(--mute);font-size:1.1rem}
+.phase{padding:6px 16px;border-radius:999px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:.8rem}
+.pq{background:rgba(124,140,255,.18);color:#b7c0ff}
+.pa{background:rgba(53,208,181,.18);color:#7fe9d4}
+.stage{flex:1;min-height:0;display:grid;place-items:center;padding:0 clamp(16px,3vw,40px)}
+.vbox{position:relative;width:min(100%,calc((100vh - 190px) * 16 / 9));aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:#000;box-shadow:0 24px 70px rgba(0,0,0,.55);border:1.5px solid var(--line)}
+.vbox video{position:absolute;inset:0;width:100%;height:100%;background:#000}
+.vbox iframe,.vbox #player{position:absolute;inset:0;width:100%;height:100%;border:0}
+#missing{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mute);background:#080a14}
+.actions{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.qcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;padding:8px clamp(16px,3vw,40px) 32px;width:100%;max-width:1000px;margin:0 auto}
+.qcard{text-align:left;border-radius:20px;border:1.5px solid hsl(var(--h) 70% 62% / .45);background:linear-gradient(150deg,hsl(var(--h) 50% 24%),hsl(var(--h) 55% 13%));padding:20px;display:flex;flex-direction:column;gap:6px;transition:transform .18s,box-shadow .18s}
+.qcard:hover{transform:translateY(-3px);box-shadow:0 14px 34px hsl(var(--h) 80% 50% / .25)}
+.qcard b{font-size:1.5rem;line-height:1.2}
+.qcard span{color:hsl(var(--h) 40% 82%);font-size:.95rem}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="intro" class="screen on">
+  <div class="brandwrap">
+    <div class="brand"><span class="nm ted"></span><span class="amp">&amp;</span><span class="nm jan"></span></div>
+    <div class="big"></div>
+  </div>
+  <p class="sub" id="qSub"></p>
+  <button class="cta pulse" id="startBtn">Start quiz</button>
+  <p class="hint">The quiz opens in full screen. Press Esc to leave full screen.</p>
+</section>
+
+<section id="picker" class="screen">
+  <header class="bar">
+    <div class="brandwrap sm">
+      <div class="brand"><span class="nm ted"></span><span class="amp">&amp;</span><span class="nm jan"></span></div>
+      <div class="big"></div>
+    </div>
+    <div class="right"><button class="ghost fsb">Full screen</button></div>
+  </header>
+  <div class="qcards" id="qcards"></div>
+</section>
+
+<section id="menu" class="screen">
+  <header class="bar">
+    <div class="brandwrap sm">
+    <div class="brand"><span class="nm ted"></span><span class="amp">&amp;</span><span class="nm jan"></span></div>
+    <div class="big"></div>
+  </div>
+    <div class="right">
+      <span class="meta" id="prog"></span>
+      <button class="ghost" id="toQuizzes" hidden>&larr; Quizzes</button>
+      <button class="ghost fsb" id="fsBtn">Full screen</button>
+      <button class="ghost" id="reset">Reset</button>
+    </div>
+  </header>
+  <div class="tiles" id="tiles"></div>
+  <div class="extra" id="extra"><!-- room for more content below the rounds --></div>
+</section>
+
+<section id="round" class="screen">
+  <header class="bar">
+    <button class="ghost" id="back">&larr; Rounds</button>
+    <div class="title"><span id="rNum"></span><span id="rName"></span></div>
+    <span class="phase pq" id="phase">Question</span>
+  </header>
+  <div class="stage">
+    <div class="vbox"><div id="player"></div><video id="vid" controls playsinline preload="auto" hidden></video><div id="missing" hidden>Add this round&rsquo;s video link in quizzes.js to show it here.</div></div>
+  </div>
+  <footer class="actions">
+    <button class="ghost" id="prev">&lsaquo; Previous</button>
+    <button class="cta" id="ans">Show answer</button>
+    <button class="ghost" id="next">Next &rsaquo;</button>
+  </footer>
+</section>
+
+<script src="/quizzes.js"></script>
+<script>
+
+const $ = id => document.getElementById(id);
+const ok = id => /^[A-Za-z0-9_-]{11}$/.test(id || '');
+let cur = 0, phase = 'q', player = null, ready = false, want = null, apiP = null, done = new Set(), quiz = null, ROUNDS = [], pre = -1;
+/* accepts a full YouTube link (watch, youtu.be, embed, shorts, live) or just the 11-character ID */
+const ytId = x => {
+  x = String(x || '').trim(); if (/^[A-Za-z0-9_-]{11}$/.test(x)) return x;
+  const m = x.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : '';
+};
+const toSrc = x => {
+  x = String(x || '').trim(); if (!x) return null;
+  if (/\.(mp4|m4v|webm|mov)(\?.*)?$/i.test(x)) return { t: 'file', v: x };
+  const id = ytId(x); return id ? { t: 'yt', v: id } : null;
+};
+const norm = r => Array.isArray(r) ? { q: toSrc(r[0]), a: toSrc(r[1]), name: r[2] || '' } : { q: toSrc(r.q), a: toSrc(r.a), name: r.name || '' };
+const MISSING = 'Add this round\u2019s video link in quizzes.js to show it here.';
+const doneKey = q => 'quiz-done-' + q.id;
+const readDone = q => { try { return new Set(JSON.parse(localStorage.getItem(doneKey(q)) || '[]')); } catch (e) { return new Set(); } };
+const save = () => { try { localStorage.setItem(doneKey(quiz), JSON.stringify([...done])); } catch (e) {} };
+const screen = n => document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === n));
+
+/* full screen (must be started by a click; iPhone Safari does not support it) */
+const root = document.documentElement;
+const canFS = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+const inFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function goFull() { try { (root.requestFullscreen || root.webkitRequestFullscreen).call(root); } catch (e) {} }
+function toggleFS() { if (!canFS) return; if (inFS()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } else goFull(); }
+function fsLabel() { document.querySelectorAll('.fsb').forEach(b => b.textContent = inFS() ? 'Exit full screen' : 'Full screen'); }
+if (!canFS) document.querySelectorAll('.fsb').forEach(b => b.hidden = true);
+document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
+
+/* menu */
+function buildTiles() {
+  const t = $('tiles'); t.textContent = '';
+  ROUNDS.forEach((r, i) => {
+    const b = document.createElement('button'); b.className = 'tile' + (done.has(i) ? ' done' : '');
+    b.style.setProperty('--h', i * 36);
+    b.setAttribute('aria-label', 'Round ' + (i + 1) + (r.name ? ', ' + r.name : '') + (done.has(i) ? ', answered' : ''));
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = i + 1;
+    const l = document.createElement('span'); l.className = 'l'; l.textContent = r.name || '';
+    b.append(n, l);
+    if (done.has(i)) { const c = document.createElement('span'); c.className = 'chk'; c.textContent = '\u2713'; b.append(c); }
+    b.onclick = () => openRound(i); t.appendChild(b);
+  });
+  $('prog').textContent = done.size + ' of ' + ROUNDS.length + ' answered';
+}
+
+/* YouTube player */
+function loadYT() {
+  if (apiP) return apiP;
+  apiP = new Promise(res => {
+    if (window.YT && YT.Player) return res();
+    window.onYouTubeIframeAPIReady = res;
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+  });
+  return apiP;
+}
+function stopAll() { if (player && ready) player.pauseVideo(); $('vid').pause(); }
+async function playCurrent() {
+  const src = ROUNDS[cur][phase], vid = $('vid');
+  $('missing').textContent = MISSING; $('missing').hidden = !!src;
+  if (!src) { stopAll(); return; }
+  if (src.t === 'file') {
+    if (player && ready) player.pauseVideo();
+    $('player').style.display = 'none';
+    vid.hidden = false; vid.src = src.v; vid.play().catch(() => {});
+    return;
+  }
+  const id = src.v; vid.pause(); vid.hidden = true; vid.removeAttribute('src'); vid.load();
+  $('player').style.display = '';
+  want = id; await loadYT();
+  if (!player) {
+    player = new YT.Player('player', {
+      host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', videoId: want,
+      playerVars: { autoplay: 1, rel: 0, playsinline: 1, modestbranding: 1 },
+      events: { onReady: e => { ready = true; e.target.loadVideoById(want); }, onStateChange: onState }
+    });
+  } else if (ready) player.loadVideoById(id);
+}
+$('vid').onplaying = () => onState({ data: 1 });
+$('vid').onended = () => onState({ data: 0 });
+$('vid').onerror = () => { $('missing').textContent = 'This video could not be loaded. Check the link in quizzes.js.'; $('missing').hidden = false; };
+function onState(e) {
+  if (e.data === 1) document.querySelectorAll('.pulse').forEach(x => x.classList.remove('pulse'));
+  if (e.data === 0) {
+    if (phase === 'q') $('ans').classList.add('pulse');
+    else (cur < ROUNDS.length - 1 ? $('next') : $('back')).classList.add('pulse');
+  }
+}
+
+/* round screen */
+function renderRound() {
+  const r = ROUNDS[cur], q = phase === 'q';
+  $('round').style.setProperty('--h', cur * 36);
+  $('rNum').textContent = 'Round ' + (cur + 1); $('rName').textContent = r.name || '';
+  $('phase').textContent = q ? 'Question' : 'Answer'; $('phase').className = 'phase ' + (q ? 'pq' : 'pa');
+  $('ans').textContent = q ? 'Show answer' : 'Back to question';
+  $('prev').disabled = cur === 0; $('next').disabled = cur === ROUNDS.length - 1;
+  document.querySelectorAll('.pulse').forEach(x => x.classList.remove('pulse'));
+}
+function openRound(i) { cur = i; phase = 'q'; screen('round'); renderRound(); playCurrent(); }
+function toggleAnswer() { phase = phase === 'q' ? 'a' : 'q'; if (phase === 'a') { done.add(cur); save(); } renderRound(); playCurrent(); }
+function go(d) { const n = cur + d; if (n >= 0 && n < ROUNDS.length) openRound(n); }
+function back() { stopAll(); buildTiles(); screen('menu'); }
+
+document.querySelectorAll('.ted').forEach(e => e.textContent = SITE.names[0]);
+document.querySelectorAll('.jan').forEach(e => e.textContent = SITE.names[1]);
+pre = QUIZZES.findIndex(q => q.id === location.hash.slice(1));
+const lead = pre >= 0 ? QUIZZES[pre] : QUIZZES.length === 1 ? QUIZZES[0] : null;
+$('intro').querySelector('.big').textContent = lead ? lead.title : SITE.title;
+$('qSub').textContent = lead ? lead.subtitle : SITE.subtitle;
+$('picker').querySelector('.big').textContent = SITE.title;
+document.title = SITE.names.join(' & ') + ' \u00b7 ' + (lead ? lead.title : SITE.title);
+
+function openQuiz(i) {
+  quiz = QUIZZES[i]; ROUNDS = quiz.rounds.map(norm); done = readDone(quiz);
+  $('menu').querySelector('.big').textContent = quiz.title; $('toQuizzes').hidden = QUIZZES.length < 2;
+  document.title = SITE.names.join(' & ') + ' \u00b7 ' + quiz.title;
+  try { history.replaceState(null, '', '#' + quiz.id); } catch (e) {}
+  buildTiles(); screen('menu');
+}
+function showPicker() {
+  stopAll();
+  const box = $('qcards'); box.textContent = '';
+  QUIZZES.forEach((q, i) => {
+    const b = document.createElement('button'); b.className = 'qcard'; b.style.setProperty('--h', i * 70 + 230);
+    const t = document.createElement('b'); t.textContent = q.title;
+    const sub = document.createElement('span'); sub.textContent = q.subtitle || '';
+    const n = document.createElement('span'); n.textContent = q.rounds.length + ' rounds \u00b7 ' + readDone(q).size + ' answered';
+    b.append(t, sub, n); b.onclick = () => openQuiz(i); box.appendChild(b);
+  });
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  screen('picker');
+}
+$('startBtn').onclick = () => { goFull(); if (pre >= 0) openQuiz(pre); else if (QUIZZES.length === 1) openQuiz(0); else showPicker(); };
+$('toQuizzes').onclick = showPicker;
+document.querySelectorAll('.fsb').forEach(b => b.onclick = toggleFS);
+$('reset').onclick = () => { if (confirm('Mark all rounds as not answered?')) { done.clear(); save(); buildTiles(); } };
+$('back').onclick = back; $('ans').onclick = toggleAnswer;
+$('prev').onclick = () => go(-1); $('next').onclick = () => go(1);
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'f') toggleFS();
+  if (!$('round').classList.contains('on')) return;
+  if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1); else if (k === 'a') toggleAnswer(); else if (k === 'm') back();
+});
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/quiz-sw.js').catch(() => {}));
+</script>
+</body>
+</html>
