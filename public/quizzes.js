@@ -3,8 +3,11 @@
 
    Add a round:   ['question video link', 'answer video link', 'round name (optional)'],
    Add a quiz:    copy a whole { ... } block below and give it a new id and title.
-   Links:         paste the normal YouTube address (youtube.com/watch?v=..., youtu.be/...)
-                  or just the 11-character ID. Set the videos to Unlisted (Verborgen).
+   Links:         a YouTube link (youtube.com/watch?v=..., youtu.be/...),
+                  or a direct link to a video file ending in .mp4 (or .webm),
+                  for example a GitHub release link:
+                  https://github.com/<user>/<repo>/releases/download/<tag>/round1.mp4
+                  You can mix both kinds in one quiz.
    Open a quiz directly:  quiz.html#top2000   (the id after the #)
 
    After editing: git add . , git commit -m "Update quiz" , git push
@@ -22,7 +25,7 @@ const QUIZZES = [
     title: 'Top 2000 Quiz',
     subtitle: '10 rounds. Pick a round to begin.',
     rounds: [
-      ['https://rumble.com/v7k4nhq-quiz-round-1.html', 'https://rumble.com/v7k4ndg-quiz-round-1-answers.html'],
+      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
       ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
       ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
       ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],

@@ -16,6 +16,7 @@
 <style>
 :root{--bg:#0d1020;--ink:#eef0fa;--mute:#9aa3c0;--line:#2a3050;--accent:#7c8cff;--accent2:#35d0b5}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;
   background:radial-gradient(1100px 700px at 12% -8%,rgba(92,104,230,.32),transparent 60%),radial-gradient(900px 650px at 105% 112%,rgba(32,170,150,.26),transparent 60%),var(--bg)}
@@ -67,6 +68,7 @@ button:disabled{opacity:.35;cursor:default}
 .pa{background:rgba(53,208,181,.18);color:#7fe9d4}
 .stage{flex:1;min-height:0;display:grid;place-items:center;padding:0 clamp(16px,3vw,40px)}
 .vbox{position:relative;width:min(100%,calc((100vh - 190px) * 16 / 9));aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:#000;box-shadow:0 24px 70px rgba(0,0,0,.55);border:1.5px solid var(--line)}
+.vbox video{position:absolute;inset:0;width:100%;height:100%;background:#000}
 .vbox iframe,.vbox #player{position:absolute;inset:0;width:100%;height:100%;border:0}
 #missing{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mute);background:#080a14}
 .actions{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px))}
@@ -125,7 +127,7 @@ button:disabled{opacity:.35;cursor:default}
     <span class="phase pq" id="phase">Question</span>
   </header>
   <div class="stage">
-    <div class="vbox"><div id="player"></div><div id="missing" hidden>Add this round&rsquo;s video link in quizzes.js to show it here.</div></div>
+    <div class="vbox"><div id="player"></div><video id="vid" controls playsinline preload="auto" hidden></video><div id="missing" hidden>Add this round&rsquo;s video link in quizzes.js to show it here.</div></div>
   </div>
   <footer class="actions">
     <button class="ghost" id="prev">&lsaquo; Previous</button>
@@ -145,7 +147,13 @@ const ytId = x => {
   x = String(x || '').trim(); if (/^[A-Za-z0-9_-]{11}$/.test(x)) return x;
   const m = x.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : '';
 };
-const norm = r => Array.isArray(r) ? { q: ytId(r[0]), a: ytId(r[1]), name: r[2] || '' } : { q: ytId(r.q), a: ytId(r.a), name: r.name || '' };
+const toSrc = x => {
+  x = String(x || '').trim(); if (!x) return null;
+  if (/\.(mp4|m4v|webm|mov)(\?.*)?$/i.test(x)) return { t: 'file', v: x };
+  const id = ytId(x); return id ? { t: 'yt', v: id } : null;
+};
+const norm = r => Array.isArray(r) ? { q: toSrc(r[0]), a: toSrc(r[1]), name: r[2] || '' } : { q: toSrc(r.q), a: toSrc(r.a), name: r.name || '' };
+const MISSING = 'Add this round\u2019s video link in quizzes.js to show it here.';
 const doneKey = q => 'quiz-done-' + q.id;
 const readDone = q => { try { return new Set(JSON.parse(localStorage.getItem(doneKey(q)) || '[]')); } catch (e) { return new Set(); } };
 const save = () => { try { localStorage.setItem(doneKey(quiz), JSON.stringify([...done])); } catch (e) {} };
@@ -187,10 +195,19 @@ function loadYT() {
   });
   return apiP;
 }
+function stopAll() { if (player && ready) player.pauseVideo(); $('vid').pause(); }
 async function playCurrent() {
-  const id = ROUNDS[cur][phase], good = ok(id);
-  $('missing').hidden = good;
-  if (!good) { if (player && ready) player.pauseVideo(); return; }
+  const src = ROUNDS[cur][phase], vid = $('vid');
+  $('missing').textContent = MISSING; $('missing').hidden = !!src;
+  if (!src) { stopAll(); return; }
+  if (src.t === 'file') {
+    if (player && ready) player.pauseVideo();
+    $('player').style.display = 'none';
+    vid.hidden = false; vid.src = src.v; vid.play().catch(() => {});
+    return;
+  }
+  const id = src.v; vid.pause(); vid.hidden = true; vid.removeAttribute('src'); vid.load();
+  $('player').style.display = '';
   want = id; await loadYT();
   if (!player) {
     player = new YT.Player('player', {
@@ -200,9 +217,12 @@ async function playCurrent() {
     });
   } else if (ready) player.loadVideoById(id);
 }
+$('vid').onplaying = () => onState({ data: 1 });
+$('vid').onended = () => onState({ data: 0 });
+$('vid').onerror = () => { $('missing').textContent = 'This video could not be loaded. Check the link in quizzes.js.'; $('missing').hidden = false; };
 function onState(e) {
-  if (e.data === YT.PlayerState.PLAYING) document.querySelectorAll('.pulse').forEach(x => x.classList.remove('pulse'));
-  if (e.data === YT.PlayerState.ENDED) {
+  if (e.data === 1) document.querySelectorAll('.pulse').forEach(x => x.classList.remove('pulse'));
+  if (e.data === 0) {
     if (phase === 'q') $('ans').classList.add('pulse');
     else (cur < ROUNDS.length - 1 ? $('next') : $('back')).classList.add('pulse');
   }
@@ -221,7 +241,7 @@ function renderRound() {
 function openRound(i) { cur = i; phase = 'q'; screen('round'); renderRound(); playCurrent(); }
 function toggleAnswer() { phase = phase === 'q' ? 'a' : 'q'; if (phase === 'a') { done.add(cur); save(); } renderRound(); playCurrent(); }
 function go(d) { const n = cur + d; if (n >= 0 && n < ROUNDS.length) openRound(n); }
-function back() { if (player && ready) player.pauseVideo(); buildTiles(); screen('menu'); }
+function back() { stopAll(); buildTiles(); screen('menu'); }
 
 document.querySelectorAll('.ted').forEach(e => e.textContent = SITE.names[0]);
 document.querySelectorAll('.jan').forEach(e => e.textContent = SITE.names[1]);
@@ -240,7 +260,7 @@ function openQuiz(i) {
   buildTiles(); screen('menu');
 }
 function showPicker() {
-  if (player && ready) player.pauseVideo();
+  stopAll();
   const box = $('qcards'); box.textContent = '';
   QUIZZES.forEach((q, i) => {
     const b = document.createElement('button'); b.className = 'qcard'; b.style.setProperty('--h', i * 70 + 230);
