@@ -25,16 +25,15 @@ const QUIZZES = [
     title: 'Top 2000 Quiz',
     subtitle: '10 rounds. Pick a round to begin.',
     rounds: [
-      ['https://rumble.com/v7k4nhq-quiz-round-1.html', 'https://rumble.com/v7k4ndg-quiz-round-1-answers.html'],
-      ['https://vimeo.com/manage/videos/1256484433/4272e5bffb', 'https://vimeo.com/manage/videos/1256484433/4272e5bffb'],
-      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
-      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
-      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
-      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
-      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
-      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
-      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
-      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK']
+      ['https://vimeo.com/manage/videos/1256523337', 'https://vimeo.com/manage/videos/1256523336', 'Round 1 - Intros'], /* Round 1 */
+      ['https://vimeo.com/manage/videos/1256523335', 'https://vimeo.com/manage/videos/1256523334', 'Round 2 - Woordslang'], /* Round 2 */
+      ['https://vimeo.com/manage/videos/1256523566', 'https://vimeo.com/manage/videos/1256523553', 'Round 3 - Clip ander liedje'], /* Round 3 */
+      ['https://vimeo.com/manage/videos/1256523856', 'https://vimeo.com/manage/videos/1256523802', 'Round 4 - GenZ of Millennial'], /* Round 4 */
+      ['https://vimeo.com/manage/videos/1256523965', 'https://vimeo.com/manage/videos/1256523903', 'Round 5 - Normaal rondje'], /* Round 5 */
+      ['https://vimeo.com/manage/videos/1256524206', 'https://vimeo.com/manage/videos/1256524087', 'Round 6 - Vlaggen'], /* Round 6 */
+      ['https://vimeo.com/manage/videos/1256524365', 'https://vimeo.com/manage/videos/1256524300', 'Round 7 - Hall of Fame'], /* Round 7 */
+      ['https://vimeo.com/manage/videos/1256524606', 'https://vimeo.com/manage/videos/1256524532', 'Round 8 - Buckets'], /* Round 8 */
+      ['https://vimeo.com/manage/videos/1256524792', 'https://vimeo.com/manage/videos/1256524746', 'Round 9 - Artiesten en hun Bands'], /* Round 9 */
     ]
   }
 
