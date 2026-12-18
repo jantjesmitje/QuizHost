@@ -1,0 +1,49 @@
+/* ==========================================================================
+   QUIZ SETTINGS. This is the only file you need to edit to change the quizzes.
+
+   Add a round:   ['question video link', 'answer video link', 'round name (optional)'],
+   Add a quiz:    copy a whole { ... } block below and give it a new id and title.
+   Links:         paste the normal YouTube address (youtube.com/watch?v=..., youtu.be/...)
+                  or just the 11-character ID. Set the videos to Unlisted (Verborgen).
+   Open a quiz directly:  quiz.html#top2000   (the id after the #)
+
+   After editing: git add . , git commit -m "Update quiz" , git push
+   ========================================================================== */
+
+const SITE = {
+  names: ['Ted', 'Jan'],            // shown playfully on top
+  title: 'Quiz night',              // shown when there is more than one quiz
+  subtitle: 'Choose a quiz to begin.'
+};
+
+const QUIZZES = [
+  {
+    id: 'top2000',
+    title: 'Top 2000 Quiz',
+    subtitle: '10 rounds. Pick a round to begin.',
+    rounds: [
+      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
+      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
+      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
+      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
+      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
+      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
+      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
+      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
+      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK'],
+      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK']
+    ]
+  }
+
+  /* A second quiz: remove the comment marks, add a comma after the block above, and fill in the links.
+  ,{
+    id: 'film',
+    title: 'Film Quiz',
+    subtitle: '5 rounds.',
+    rounds: [
+      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK', 'Opening scenes'],
+      ['PASTE QUESTION LINK', 'PASTE ANSWER LINK', 'Soundtracks']
+    ]
+  }
+  */
+];
