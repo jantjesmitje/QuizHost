@@ -1,7 +1,8 @@
 {
-  "name": "ted-jan-quiz",
-  "compatibility_date": "2026-12-01",
+  "name": "quizhost",
+  "compatibility_date": "2026-12-18",
   "assets": {
-    "directory": "./public"
+    "directory": "./public",
+    "binding": "ASSETS"
   }
 }
