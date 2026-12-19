@@ -189,14 +189,15 @@ button:disabled { opacity:.35;cursor:default }
 }
 
 .tiles {
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(88px,104px));
+  display:flex;
+  flex-wrap:wrap;
   gap:12px;
   justify-content:center;
   padding:4px clamp(16px,3vw,40px) 24px;
 }
 .tile {
   position:relative;
+  width:104px;
   aspect-ratio:1;
   border-radius:16px;
   border:1.5px solid hsl(var(--h) 70% 62% / .45);
