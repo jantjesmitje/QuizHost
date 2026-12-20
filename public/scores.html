@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Score race</title>
+<style>
+:root{--bg:#0d1020;--ink:#eef0fa;--mute:#9aa3c0;--line:#2a3050;--accent:#7c8cff;--accent2:#35d0b5}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+background:radial-gradient(1100px 700px at 12% -8%,rgba(92,104,230,.32),transparent 60%),radial-gradient(900px 650px at 105% 112%,rgba(32,170,150,.26),transparent 60%),var(--bg);min-height:100vh}
+.wrap{max-width:1100px;margin:0 auto;padding:20px}
+h1{margin:0 0 4px;font-size:1.8rem}.mute{color:var(--mute)}
+a{color:var(--accent2)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:.85rem;color:var(--mute);margin:8px 0 3px}
+textarea,input[type=text],input[type=number]{width:100%;background:rgba(255,255,255,.05);border:1.5px solid var(--line);border-radius:10px;color:var(--ink);padding:8px 10px;font:inherit}
+textarea{height:210px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input[type=color]{width:100%;height:38px;border:1.5px solid var(--line);border-radius:10px;background:none;padding:2px}
+button{font:inherit;cursor:pointer;color:var(--ink);background:rgba(255,255,255,.04);border:1.5px solid var(--line);border-radius:999px;padding:10px 20px}
+button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.4;cursor:default}
+.cta{border:0;font-weight:700;color:#0b1020;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 12px;align-items:center}
+#stage{background:#000;border-radius:16px;overflow:hidden;border:1.5px solid var(--line);aspect-ratio:16/9}
+#stage:fullscreen{display:grid;place-items:center;border-radius:0;border:0}
+canvas{width:100%;height:100%;display:block;object-fit:contain}
+#msg{min-height:1.5em;margin:8px 0}.err{color:#ff8fa3}
+</style></head><body><div class="wrap">
+<h1>Score race</h1>
+<div class="mute">Paste or upload your scores, then play the animation here or export it as a video. Everything runs in your browser. <a href="/">Back to quiz</a></div>
+<div class="grid">
+ <div>
+  <label for="csv">Scores (CSV with the columns Round, Team, Score)</label>
+  <textarea id="csv" spellcheck="false"></textarea>
+  <label for="file">...or upload a CSV file</label>
+  <input type="file" id="file" accept=".csv,text/csv,text/plain">
+ </div>
+ <div>
+  <label for="title">Title</label><input type="text" id="title" value="Top 2000 Quiz">
+  <div class="row">
+   <div><label for="tpc">Teams per column</label><input type="number" id="tpc" value="5" min="1" max="30"></div>
+   <div><label for="spr">Seconds per round</label><input type="number" id="spr" value="5" min="1" max="30" step="0.5"></div>
+   <div><label for="ovs">Final ranking seconds</label><input type="number" id="ovs" value="15" min="0" max="60"></div>
+   <div><label for="dyn">Bar scale</label><select id="dyn" style="width:100%;padding:9px;border-radius:10px;background:#161a30;color:inherit;border:1.5px solid var(--line)"><option value="0">Fixed (final maximum)</option><option value="1">Follows the leader</option></select></div>
+   <div><label for="bg1">Background top</label><input type="color" id="bg1" value="#141a2e"></div>
+   <div><label for="bg2">Background bottom</label><input type="color" id="bg2" value="#070912"></div>
+  </div>
+  <label for="mus">Music: music.mp3 is used by default. Pick a file here to use another one.</label><input type="file" id="mus" accept="audio/*">
+ </div>
+</div>
+<div class="btns">
+ <button class="cta" id="play">Play</button>
+ <button id="stop" disabled>Stop</button>
+ <button id="fs">Full screen</button>
+ <button id="exp">Export video</button>
+</div>
+<div id="msg" class="mute"></div>
+<div id="stage"><canvas id="cv" width="1920" height="1080"></canvas></div>
+<p class="mute" style="font-size:.85rem">Export records the animation in real time, so it takes as long as the video itself. Keep this tab open and visible while it runs. You get an MP4 where your browser supports it (Chrome, Edge, Safari), otherwise a WebM.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id), W=1920, H=1080, FPS=30, INTRO=1, OUTRO=15, MINQ=30, MAXQ=90, SMOOTH=.5;
+const cv=$('cv'), ctx=cv.getContext('2d');
+const clamp=(x,a,b)=>Math.min(Math.max(x,a),b);
+$('csv').value="Round,Team,Score\n1,Ted,6\n1,Jan,5\n1,Piet,7\n1,Anna,4\n1,Sam,5\n1,Lotte,3\n2,Ted,8\n2,Jan,9\n2,Piet,6\n2,Anna,7\n2,Sam,5\n2,Lotte,8\n3,Ted,7\n3,Jan,6\n3,Piet,9\n3,Anna,8\n3,Sam,9\n3,Lotte,4\n";
+
+/* ---------- data ---------- */
+function splitRow(l,d){const o=[];let c='',q=false;for(const ch of l){if(ch=='"')q=!q;else if(ch===d&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o.map(s=>s.trim())}
+const rkey=(a,b)=>{const x=parseFloat(a),y=parseFloat(b),nx=!isNaN(x)&&/^-?[\d.]+$/.test(a),ny=!isNaN(y)&&/^-?[\d.]+$/.test(b);return nx&&ny?x-y:nx?-1:ny?1:a.localeCompare(b)};
+function loadScores(text){
+  const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim());
+  if(!lines.length)throw Error('The scores are empty.');
+  const d=lines[0].includes(';')?';':',', head=splitRow(lines[0],d).map(s=>s.toLowerCase());
+  const ci=['round','team','score'].map(k=>head.indexOf(k));
+  if(ci.includes(-1))throw Error('Missing column. The first line must contain Round, Team and Score.');
+  const per=new Map(),R=new Set(),Tm=new Set();
+  for(const l of lines.slice(1)){
+    const c=splitRow(l,d),r=c[ci[0]]||'',t=c[ci[1]]||'',s=parseFloat((c[ci[2]]||'0').replace(',','.'));
+    if(!r||!t)continue; if(isNaN(s))throw Error('Not a number in the Score column: '+c[ci[2]]);
+    per.set(r+'\u0000'+t,(per.get(r+'\u0000'+t)||0)+s);R.add(r);Tm.add(t);
+  }
+  if(!R.size)throw Error('No data rows found.');
+  const rounds=[...R].sort(rkey),teams=[...Tm].sort((a,b)=>a.toLowerCase()<b.toLowerCase()?-1:1);
+  const cum=[teams.map(()=>0)];
+  rounds.forEach((r,i)=>cum.push(teams.map((t,j)=>cum[i][j]+(per.get(r+'\u0000'+t)||0))));
+  return{rounds,teams,cum};
+}
+function hsv(h,s,v){const i=Math.floor(h*6),f=h*6-i,p=v*(1-s),q=v*(1-f*s),t=v*(1-(1-f)*s);
+  const[r,g,b]=[[v,t,p],[q,v,p],[p,v,t],[p,q,v],[t,p,v],[v,p,q]][i%6];return`rgb(${r*255|0},${g*255|0},${b*255|0})`}
+const makeColors=n=>Array.from({length:n},(_,i)=>hsv((i*.61803398875)%1,[.72,.58,.85][i%3],[.96,.86,1][Math.floor(i/3)%3]));
+const font=sz=>`bold ${sz}px Arial,Helvetica,sans-serif`;
+const mw=(str,sz)=>{ctx.font=font(sz);return ctx.measureText(str).width};
+function fit(str,sz,maxW){while(sz>9&&mw(str,sz)>maxW)sz-=1;return sz}
+
+/* ---------- model (port of the Python Renderer) ---------- */
+let m=null;
+function build(){
+  const{rounds,teams,cum}=loadScores($('csv').value);
+  const n=rounds.length,T=teams.length,spr=+$('spr').value||5,tpc=Math.max(1,+$('tpc').value||5);
+  const total=clamp(n*spr,MINQ,MAXQ),ov=Math.max(+$('ovs').value||0,0);
+  const o={rounds,teams,cum,n,T,total,ov,tpc,title:$('title').value,dyn:$('dyn').value==='1',bg1:$('bg1').value,bg2:$('bg2').value,colors:makeColors(T)};
+  o.int=cum.every(r=>r.every(v=>Math.abs(v-Math.round(v))<1e-9));
+  o.fmt=v=>o.int?v.toFixed(0):v.toFixed(1);
+  // layout
+  o.rows=Math.min(T,tpc);o.cols=Math.ceil(T/tpc);o.margin=70;o.gap=70;o.hh=175;
+  const avail=H-o.hh-50;o.rowH=Math.min(avail/o.rows,130);o.barH=o.rowH*.74;o.top=o.hh+(avail-o.rows*o.rowH)/2;
+  o.colW=(W-2*o.margin-(o.cols-1)*o.gap)/o.cols;o.labelW=o.colW*.30;o.pad=14;
+  const longest=teams.reduce((a,b)=>b.length>a.length?b:a);
+  o.nameSz=fit(longest,Math.min(o.rowH*.46,44),o.labelW-o.pad);o.valSz=Math.min(o.rowH*.46,40);
+  o.maxTotal=Math.max(...cum.flat())||1;
+  o.barXOff=o.labelW+o.pad;o.barMaxW=o.colW-o.barXOff-(mw(o.fmt(o.maxTotal)+'0',o.valSz)+o.pad)-o.pad;
+  // timeline
+  o.anim=Math.max(total-INTRO-OUTRO,1);o.seg=o.anim/n;o.F=Math.round(total*FPS);
+  o.fade=ov>0?Math.round(Math.min(.8,ov/4)*FPS):0;o.all=total+ov;
+  // scores: one monotone cubic (PCHIP) curve through the end-of-round totals
+  const h=o.seg,dl=[],d=cum.map(r=>r.map(()=>0));
+  for(let k=0;k<n;k++)dl.push(cum[k+1].map((v,j)=>(v-cum[k][j])/h));
+  for(let k=1;k<n;k++)for(let j=0;j<T;j++){const a=dl[k-1][j],b=dl[k][j];d[k][j]=a*b>0?2*a*b/(a+b):0}
+  o.scores=[];
+  for(let f=0;f<o.F;f++){
+    const u=clamp((f/FPS-INTRO)/h,0,n),k=Math.min(Math.floor(u),n-1),s=u-k;
+    const h00=2*s**3-3*s**2+1,h10=s**3-2*s**2+s,h01=-2*s**3+3*s**2,h11=s**3-s**2;
+    o.scores.push(cum[k].map((_,j)=>h00*cum[k][j]+h10*h*d[k][j]+h01*cum[k+1][j]+h11*h*d[k+1][j]));
+  }
+  // ranks from live scores (ties keep previous order), then Gaussian smoothing over time
+  let prev=[...Array(T).keys()];const tgt=[];
+  for(let f=0;f<o.F;f++){
+    const ord=[...Array(T).keys()].sort((a,b)=>(o.scores[f][b]-o.scores[f][a])||(prev[a]-prev[b]));
+    const rk=Array(T);ord.forEach((i,p)=>rk[i]=p);tgt.push(rk);prev=rk;
+  }
+  const sg=SMOOTH*FPS,rad=Math.floor(3*sg),ker=[];let ks=0;
+  for(let i=-rad;i<=rad;i++){const v=Math.exp(-.5*(i/sg)**2);ker.push(v);ks+=v}
+  o.pos=tgt.map((_,f)=>tgt[0].map((_,j)=>{let a=0;for(let i=-rad;i<=rad;i++)a+=ker[i+rad]*tgt[clamp(f+i,0,o.F-1)][j];return a/ks}));
+  o.vel=o.pos.map((p,f)=>p.map((_,j)=>(o.pos[Math.min(f+1,o.F-1)][j]-o.pos[Math.max(f-1,0)][j])/(f>0&&f<o.F-1?2:1)));
+  // final order for the overview
+  let pr=[...Array(T).keys()],fr=pr;
+  for(let k=0;k<=n;k++){const ord=[...Array(T).keys()].sort((a,b)=>(cum[k][b]-cum[k][a])||(pr[a]-pr[b]));fr=Array(T);ord.forEach((i,p)=>fr[i]=p);pr=fr}
+  o.final=[...Array(T).keys()].sort((a,b)=>fr[a]-fr[b]);
+  return o;
+}
+
+/* ---------- drawing ---------- */
+function txt(g,s,x,y,sz,fill,al){g.font=font(sz);g.fillStyle=fill;g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y)}
+function rr(g,x,y,w,h,r,fill,stroke,lw){g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}}
+function bg(g){const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,m.bg1);gr.addColorStop(1,m.bg2);g.fillStyle=gr;g.fillRect(0,0,W,H)}
+function slotF(r){r=clamp(r,0,m.T-1);const lo=Math.floor(r),hi=Math.min(lo+1,m.T-1),fr=r-lo;
+  const sl=q=>{const c=Math.floor(q/m.rows),w=q%m.rows;return[m.margin+c*(m.colW+m.gap),m.top+w*m.rowH]};
+  const a=sl(lo),b=sl(hi);return[a[0]+(b[0]-a[0])*fr,a[1]+(b[1]-a[1])*fr]}
+function race(g,f){
+  f=clamp(f,0,m.F-1);const t=f/FPS,sc=m.scores[f],pos=m.pos[f],vel=m.vel[f];
+  const fin=t>=INTRO+m.anim,li=t<INTRO?0:Math.min(Math.floor((t-INTRO)/m.seg)+1,m.n),prog=clamp((t-INTRO)/m.anim,0,1);
+  bg(g);
+  txt(g,m.title,m.margin,m.hh*.36,66,'rgb(245,247,255)','left');
+  txt(g,li===0?'Start':fin?'Final standings':'Round '+m.rounds[li-1],W-m.margin,m.hh*.36,56,'rgb(150,170,255)','right');
+  const py=m.hh*.7,x1=W-m.margin;
+  rr(g,m.margin,py,x1-m.margin,8,4,'rgb(40,48,78)');
+  if(prog>0)rr(g,m.margin,py,(x1-m.margin)*prog,8,4,'rgb(110,140,255)');
+  const smax=m.dyn?Math.max(...sc,1):m.maxTotal;
+  [...Array(m.T).keys()].sort((a,b)=>vel[b]-vel[a]).forEach(i=>{
+    const[x,y]=slotF(pos[i]),cy=y+m.rowH/2,w=m.barMaxW*sc[i]/smax,bx=x+m.barXOff;
+    txt(g,m.teams[i],x+m.labelW-m.pad/2,cy,m.nameSz,'rgb(235,238,250)','right');
+    if(w>=2)rr(g,bx,cy-m.barH/2,w,m.barH,Math.min(m.barH/2.5,w/2),m.colors[i]);
+    txt(g,m.fmt(sc[i]),bx+w+m.pad,cy,m.valSz,'#fff','left');
+  });
+}
+function overview(g){
+  bg(g);const gold='rgb(255,215,0)';
+  txt(g,'FINAL RANKING',W/2,.095*H,72,'#fff','center');
+  g.strokeStyle=gold;g.lineWidth=2;g.beginPath();g.moveTo(.10*W,.138*H);g.lineTo(.42*W,.138*H);g.moveTo(.58*W,.138*H);g.lineTo(.90*W,.138*H);g.stroke();
+  const rows=m.rows,cols=m.cols,top=.19*H,avail=.95*H-top,pitch=Math.min(avail/rows,170),ch=pitch*.76,ys=top+(avail-rows*pitch)/2;
+  const side=.05*W,gp=40,cw=(W-2*side-(cols-1)*gp)/cols,rad=ch*.16,sw=Math.max(6,ch*.10);
+  const nxo=sw+ch*1.05,nz=fit(m.teams.reduce((a,b)=>b.length>a.length?b:a),ch*.40,.80*cw-nxo-20);
+  const fin=m.cum[m.n],sz=fit(m.fmt(Math.max(...fin)),ch*.42,.17*cw),bc={1:'rgb(212,175,55)',2:'rgb(191,197,204)',3:'rgb(205,127,50)'};
+  m.final.forEach((i,k)=>{
+    const col=Math.floor(k/rows),row=k%rows,x0=side+col*(cw+gp),y0=ys+row*pitch+(pitch-ch)/2,cy=y0+ch/2;
+    rr(g,x0,y0,cw,ch,rad,m.colors[i]);
+    rr(g,x0+sw,y0,cw-sw,ch,[0,rad,rad,0],'rgb(32,32,32)','rgb(52,52,52)',1.5);
+    txt(g,String(k+1),x0+sw+ch*.5,cy,ch*.46,bc[k+1]||'rgb(85,85,85)','center');
+    txt(g,m.teams[i],x0+nxo,cy,nz,m.colors[i],'left');
+    g.strokeStyle='rgb(70,70,70)';g.lineWidth=1;g.beginPath();g.moveTo(x0+.8*cw,y0+ch*.1);g.lineTo(x0+.8*cw,y0+ch*.9);g.stroke();
+    txt(g,m.fmt(fin[i]),x0+.9*cw,cy-ch*.07,sz,'#fff','center');
+    txt(g,'points',x0+.9*cw,cy+ch*.27,Math.max(9,ch*.15),'rgb(211,211,211)','center');
+  });
+}
+function frame(f){
+  if(f<m.F)return race(ctx,f);
+  const k=f-m.F;race(ctx,m.F-1);
+  if(m.fade&&k<m.fade){const x=(k+1)/(m.fade+1);ctx.globalAlpha=x*x*(3-2*x);overview(ctx);ctx.globalAlpha=1}else overview(ctx);
+}
+
+/* ---------- playback + export ---------- */
+let raf=0,t0=0,rec=null,chunks=[],ac=null,gain=null,adest=null,aud=new Audio('music.mp3'),asrc=null,hasMusic=true,recording=false;
+const say=(s,err)=>{$('msg').textContent=s;$('msg').className=err?'err':'mute'};
+function prep(){try{m=build();say('');return true}catch(e){say(e.message,true);return false}}
+function setBusy(b){$('play').disabled=b;$('exp').disabled=b;$('stop').disabled=!b}
+function audioSetup(){
+  if(!hasMusic)return;
+  if(!ac){ac=new AudioContext();gain=ac.createGain();asrc=ac.createMediaElementSource(aud);adest=ac.createMediaStreamDestination();asrc.connect(gain);gain.connect(adest)}
+  try{gain.disconnect(ac.destination)}catch(e){}
+  if(!recording)gain.connect(ac.destination);
+  ac.resume();aud.loop=true;aud.currentTime=0;aud.play().catch(()=>{});
+}
+function run(record){
+  if(!prep())return;
+  stop(true);recording=record;setBusy(true);audioSetup();
+  if(record){
+    const types=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+    const mime=types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+    if(!mime){say('This browser cannot record video. Try Chrome, Edge or Safari.',true);setBusy(false);return}
+    const st=cv.captureStream(FPS);if(hasMusic)adest.stream.getAudioTracks().forEach(t=>st.addTrack(t));
+    chunks=[];rec=new MediaRecorder(st,{mimeType:mime,videoBitsPerSecond:12e6});
+    rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    rec.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:mime}));
+      a.download='quiz_scores.'+(mime.startsWith('video/mp4')?'mp4':'webm');a.click();say('Done. The video was downloaded.')};
+    rec.start(250);
+  }
+  t0=performance.now();
+  const tick=()=>{
+    const el=(performance.now()-t0)/1000;
+    if(el>=m.all){frame(Math.round(m.all*FPS)-1);stop(false);return}
+    frame(Math.floor(el*FPS));
+    if(gain)gain.gain.value=clamp(Math.min(el/1,(m.all-el)/3),0,1);
+    if(record)say('Recording '+Math.round(el/m.all*100)+'%');
+    raf=requestAnimationFrame(tick);
+  };
+  tick();
+}
+function stop(silent){
+  cancelAnimationFrame(raf);aud.pause();
+  if(rec&&rec.state!=='inactive'){const r=rec;rec=null;if(silent)r.onstop=null;setTimeout(()=>r.stop(),300)}
+  recording=false;setBusy(false);
+}
+function refresh(){if(raf&&$('stop').disabled===false)return;if(prep())frame(Math.floor(m.F*.5))}
+
+$('play').onclick=()=>run(false);
+$('exp').onclick=()=>run(true);
+$('stop').onclick=()=>{stop(true);say('Stopped.')};
+$('fs').onclick=()=>{const s=$('stage');document.fullscreenElement?document.exitFullscreen():s.requestFullscreen&&s.requestFullscreen()};
+$('file').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>{$('csv').value=t;refresh()})};
+aud.onerror=()=>{if(aud.src.endsWith('music.mp3'))hasMusic=false};
+$('mus').onchange=e=>{const f=e.target.files[0];if(f){hasMusic=true;aud.src=URL.createObjectURL(f)}};
+['csv','title','tpc','spr','ovs','dyn','bg1','bg2'].forEach(id=>$(id).addEventListener('change',refresh));
+refresh();
+</script></body></html>
