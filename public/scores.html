@@ -27,8 +27,9 @@ button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.
 canvas{width:100%;height:100%;display:block;object-fit:contain}
 #msg{min-height:1.5em;margin:8px 0}.err{color:#ff8fa3}
 </style></head><body><div class="wrap">
+<div class="btns"><button id="back">&larr; Back to quiz</button></div>
 <h1>Score race</h1>
-<div class="mute">Paste or upload your scores, then play the animation here or export it as a video. Everything runs in your browser. <a href="/">Back to quiz</a></div>
+<div class="mute">Paste or upload your scores, then play the animation here or export it as a video. Everything runs in your browser.</div>
 <div class="grid">
  <div>
   <label for="csv">Scores (CSV with the columns Round, Team, Score)</label>
@@ -60,7 +61,7 @@ canvas{width:100%;height:100%;display:block;object-fit:contain}
 <p class="mute" style="font-size:.85rem">Export records the animation in real time, so it takes as long as the video itself. Keep this tab open and visible while it runs. You get an MP4 where your browser supports it (Chrome, Edge, Safari), otherwise a WebM.</p>
 </div>
 <script>
-const $=id=>document.getElementById(id), W=1920, H=1080, FPS=30, INTRO=1, OUTRO=15, MINQ=30, MAXQ=90, SMOOTH=.5;
+const $=id=>document.getElementById(id), W=1920, H=1080, FPS=30, INTRO=1, OUTRO=5, MINQ=30, MAXQ=90, SMOOTH=.5;
 const cv=$('cv'), ctx=cv.getContext('2d');
 const clamp=(x,a,b)=>Math.min(Math.max(x,a),b);
 $('csv').value="Round,Team,Score\n1,Ted,6\n1,Jan,5\n1,Piet,7\n1,Anna,4\n1,Sam,5\n1,Lotte,3\n2,Ted,8\n2,Jan,9\n2,Piet,6\n2,Anna,7\n2,Sam,5\n2,Lotte,8\n3,Ted,7\n3,Jan,6\n3,Piet,9\n3,Anna,8\n3,Sam,9\n3,Lotte,4\n";
@@ -233,6 +234,7 @@ function stop(silent){
 }
 function refresh(){if(raf&&$('stop').disabled===false)return;if(prep())frame(Math.floor(m.F*.5))}
 
+$('back').onclick=()=>{location.href='/'};
 $('play').onclick=()=>run(false);
 $('exp').onclick=()=>run(true);
 $('stop').onclick=()=>{stop(true);say('Stopped.')};

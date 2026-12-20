@@ -236,6 +236,21 @@ button:disabled { opacity:.35;cursor:default }
   font-weight:800;
   font-size:.75rem;
 }
+.goldwrap { text-align:center;padding:4px 16px 20px }
+.gold {
+  display:inline-block;
+  border-radius:999px;
+  padding:12px 34px;
+  font-weight:700;
+  letter-spacing:.06em;
+  text-decoration:none;
+  color:#fff4d0;
+  background:linear-gradient(135deg,#9a7b1f,#6b5212);
+  border:1.5px solid #c9a43a;
+  transition:transform .15s,box-shadow .15s;
+}
+.gold:hover { transform:translateY(-2px);box-shadow:0 10px 26px rgba(201,164,58,.3) }
+.gold:focus-visible { outline:3px solid var(--accent2);outline-offset:3px }
 .extra { flex:1;padding:0 clamp(16px,3vw,40px) 32px }
 
 #round .bar .title {
@@ -394,11 +409,11 @@ button:disabled { opacity:.35;cursor:default }
     </div>
     <div class="right">
       <button class="ghost fsb" id="fsBtn">Full screen</button>
-      <a class="ghost" href="/scores.html" style="text-decoration:none;text-align:center;color:inherit">Score race</a>
       <button class="ghost" id="reset">Reset</button>
     </div>
   </header>
   <div class="tiles" id="tiles"></div>
+  <div class="goldwrap"><a class="gold" href="/scores.html">Score race</a></div>
   <div class="extra" id="extra"></div>
   <footer class="progbar"><span class="meta" id="prog"></span></footer>
 </section>
